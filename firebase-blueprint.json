@@ -1,0 +1,33 @@
+{
+  "collections": [
+    {
+      "name": "users",
+      "fields": [
+        { "name": "name", "type": "string" },
+        { "name": "age", "type": "number" },
+        { "name": "about", "type": "string" },
+        { "name": "seed", "type": "string" },
+        { "name": "online", "type": "boolean" },
+        { "name": "lastActive", "type": "timestamp" }
+      ]
+    },
+    {
+      "name": "chatThreads",
+      "fields": [
+        { "name": "participants", "type": "array" },
+        { "name": "lastMessage", "type": "string" },
+        { "name": "lastMessageTime", "type": "timestamp" }
+      ],
+      "subcollections": [
+        {
+          "name": "messages",
+          "fields": [
+            { "name": "senderId", "type": "string" },
+            { "name": "text", "type": "string" },
+            { "name": "timestamp", "type": "timestamp" }
+          ]
+        }
+      ]
+    }
+  ]
+}

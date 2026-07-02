@@ -1,0 +1,85 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['name', 'age', 'about', 'seed', 'online', 'lastActive', 'gender', 'lookingFor'])
+        && data.name is string && data.name.size() <= 100
+        && data.age is number
+        && data.about is string && data.about.size() <= 500
+        && data.seed is string && data.seed.size() <= 100
+        && data.online is bool
+        && data.lastActive is timestamp
+        && data.gender is string && data.gender.matches('^(male|female|other)$')
+        && data.lookingFor is string && data.lookingFor.matches('^(males|females|both)$')
+        && (!data.keys().hasAny(['interests']) || data.interests is list)
+        && (!data.keys().hasAny(['distance']) || data.distance is number)
+        && (!data.keys().hasAny(['maxDistance']) || data.maxDistance is number);
+    }
+
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() 
+        && isValidId(userId)
+        && isValidUser(incoming());
+      
+      allow update: if isSignedIn()
+        && request.auth.uid == userId
+        && incoming().diff(existing()).affectedKeys().hasAny(['name', 'about', 'seed', 'online', 'lastActive', 'gender', 'lookingFor', 'age', 'interests', 'maxDistance']);
+    }
+
+    match /chatThreads/{threadId} {
+      allow read: if isSignedIn() && request.auth.uid in resource.data.participants;
+      allow create: if isSignedIn()
+        && isValidId(threadId)
+        && request.auth.uid in incoming().participants
+        && incoming().participants is list
+        && incoming().participants.size() == 2
+        && incoming().lastMessage is string
+        && incoming().lastMessageTime is timestamp;
+      allow update: if isSignedIn()
+        && request.auth.uid in existing().participants
+        && incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'lastMessageTime']);
+      
+      match /messages/{messageId} {
+        allow read: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/chatThreads/$(threadId)).data.participants;
+        allow create: if isSignedIn() 
+          && isValidId(messageId)
+          && request.auth.uid in get(/databases/$(database)/documents/chatThreads/$(threadId)).data.participants
+          && incoming().senderId == request.auth.uid
+          && incoming().text is string && incoming().text.size() <= 1000
+          && incoming().timestamp == request.time;
+      }
+    }
+    
+    match /matchmaking/{userId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /calls/{callId} {
+      allow read, create, update, delete: if isSignedIn();
+      
+      match /callerCandidates/{candidateId} {
+        allow read, create, update, delete: if isSignedIn();
+      }
+      match /calleeCandidates/{candidateId} {
+        allow read, create, update, delete: if isSignedIn();
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+

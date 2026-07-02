@@ -1,0 +1,11 @@
+{
+  "name": "puulp",
+  "description": "A social networking app with a grid of nearby users and random video call functionality.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
